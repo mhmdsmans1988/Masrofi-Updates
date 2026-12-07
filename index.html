@@ -22,8 +22,7 @@
     .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:12px 23px;border-radius:14px;font-weight:800;transition:transform .15s,box-shadow .15s;cursor:pointer}
     .btn:hover{transform:translateY(-2px)}
     .primary{background:var(--beige);color:var(--navy);box-shadow:0 9px 22px #0004}
-    .primary.disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
-    .secondary{background:transparent;color:var(--beige);border:1px solid var(--beige2)}
+        .secondary{background:transparent;color:var(--beige);border:1px solid var(--beige2)}
     .download-count{display:inline-flex;align-items:center;gap:12px;margin-top:20px;padding:10px 15px;border-radius:14px;background:var(--navy2);border:1px solid var(--line);color:var(--muted)}
     .download-count .count-icon{font-size:1.35rem}
     .download-count strong{display:block;color:var(--beige);font-size:1.12rem;line-height:1.35}
@@ -58,14 +57,14 @@
         <h1>أموالك تحت سيطرتك</h1>
         <p class="lead">مصروفي يساعدك على إدارة أموالك الشخصية ببساطة. سجّل دخلك ومصروفاتك، تابع رصيدك وحدّ المصروفات، واطّلع على تقارير تساعدك على فهم عاداتك المالية.</p>
         <div class="actions">
-          <a id="download-app" class="btn primary disabled" href="#" aria-disabled="true" title="سيتم تفعيل رابط APK المباشر بعد ربط ملف البناء">⬇️ رابط التحميل المباشر قيد الربط</a>
+          <a id="download-app" class="btn primary" href="https://expo.dev/artifacts/eas/Jo0wypwMx3u6CDxNzsJRsSNvoRRzs_Z5LkJJrUsO0TU.apk" title="تنزيل ملف APK مباشرة">⬇️ تحميل التطبيق APK</a>
           <a class="btn secondary" href="#features">اكتشف المميزات</a>
         </div>
         <div class="download-count" aria-live="polite">
           <span class="count-icon" aria-hidden="true">⬇️</span>
           <span><strong id="download-count">جارٍ جلب العدد…</strong><small>طلبات التحميل عبر زر الموقع</small></span>
         </div>
-        <p class="download-note" id="download-note">سيُفعّل تنزيل APK المباشر بعد ربط رابط الملف النهائي.</p>
+        <p class="download-note" id="download-note">سيبدأ تنزيل ملف APK مباشرة عند الضغط على الزر.</p>
       </div>
       <div class="visual"><div class="app-icon" aria-label="رمز مصروفي">م</div><strong>مصروفي — إدارة مالية أبسط</strong></div>
     </div>
@@ -85,7 +84,7 @@
     <section class="wrap">
       <h2>طريقة التحميل والتثبيت</h2>
       <div class="panel steps">
-        <div class="step"><b>1. اضغط تحميل التطبيق</b> لبدء تنزيل ملف APK مباشرة.</div>
+        <div class="step"><b>1. اضغط تحميل التطبيق</b> وسيبدأ تنزيل ملف APK مباشرة من Expo.</div>
         <div class="step"><b>2. افتح ملف APK</b> من التنزيلات واتبع تعليمات Android لإتمام التثبيت.</div>
         <div class="step"><b>3. عند التحديث</b> ثبّت النسخة الجديدة فوق النسخة الحالية، ولا تحذف التطبيق قبل التحديث.</div>
       </div>
