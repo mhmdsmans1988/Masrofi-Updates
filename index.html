@@ -101,78 +101,57 @@
   <footer><div class="wrap">مصروفي · أموالك تحت سيطرتك<br>برمجة وتطوير: <strong>محمد زهير منصور</strong>.</div></footer>
 
   <script>
-const repoApi='https://api.github.com/repos/mhmdsmans1988/Masrofi-Updates';
+const repoApi='https://api.github.com/repos/mhmdsmans1988/Masrofi-Updates/releases/latest';
 const downloadButton=document.getElementById('download-app');
 const countNode=document.getElementById('download-count');
-const counterApi='https://counterapi.com/api/mhmdsmans1988.github.io/download-click/masrofi-android-apk';
+const counterBase='https://abacus.jasoncameron.dev';
+const counterNamespace='mhmdsmans1988.github.io';
+const counterKey='masrofi-android-apk';
+const counterPath=counterBase+'/'+encodeURIComponent(counterNamespace)+'/'+encodeURIComponent(counterKey);
 
 function showDownloadCount(value){
  const number=Number(value);
  if(!Number.isFinite(number))return;
  const safe=Math.max(0,number);
- const current=Number(countNode.dataset.value);
- const display=Number.isFinite(current)?Math.max(current,safe):safe;
- countNode.dataset.value=String(display);
- countNode.textContent=display.toLocaleString('ar');
+ countNode.dataset.value=String(safe);
+ countNode.textContent=safe.toLocaleString('ar');
 }
 
-// CounterAPI's documented JSONP interface avoids browser CORS restrictions.
-function requestCounter(increment){
- return new Promise((resolve,reject)=>{
-  const callbackName='__counterCallback_'+Date.now()+'_'+Math.random().toString(36).slice(2);
-  const script=document.createElement('script');
-  let settled=false;
-  const timeoutId=window.setTimeout(()=>{
-   if(settled)return;
-   settled=true;
-   cleanup();
-   reject(new Error('Counter request timed out'));
-  },10000);
-  function cleanup(){
-   window.clearTimeout(timeoutId);
-   try{delete window[callbackName]}catch(error){window[callbackName]=undefined}
-   script.remove();
-  }
-  window[callbackName]=(data)=>{
-   if(settled)return;
-   settled=true;
-   cleanup();
-   if(data && data.value!==undefined)resolve(data);
-   else reject(new Error('Counter returned no value'));
-  };
-  script.onerror=()=>{
-   if(settled)return;
-   settled=true;
-   cleanup();
-   reject(new Error('Counter script failed to load'));
-  };
-  const separator=counterApi.includes('?')?'&':'?';
-  const params=[];
-  if(!increment)params.push('readOnly=true');
-  params.push('callback='+encodeURIComponent(callbackName));
-  script.src=counterApi+separator+params.join('&');
-  document.head.appendChild(script);
- });
-}
-
-// Read the shared click total without incrementing it.
-requestCounter(false).then(data=>{
- showDownloadCount(data.value);
-}).catch(error=>{
- countNode.textContent='تعذر الاتصال بالعداد';
- console.warn('Download counter read failed:',error);
+// Read the current total without incrementing it.
+fetch(counterPath.replace(counterBase,counterBase+'/get'),{
+ method:'GET',
+ cache:'no-store'
+}).then(async response=>{
+ if(response.status===404){
+  showDownloadCount(0);
+  return null;
+ }
+ if(!response.ok)throw new Error('Counter read failed');
+ return response.json();
+}).then(data=>{
+ if(data && data.value!==undefined)showDownloadCount(data.value);
+}).catch(()=>{
+ if(!countNode.dataset.value)countNode.textContent='غير متاح حالياً';
 });
 
-// Record every Android download-button press; the APK link still opens immediately.
+// Count only actual presses on the APK download link.
 downloadButton.addEventListener('click',()=>{
  const current=Number(countNode.dataset.value);
  if(Number.isFinite(current))showDownloadCount(current+1);
- requestCounter(true).then(data=>{
-  showDownloadCount(data.value);
- }).catch(error=>{
-  console.warn('Download counter increment failed:',error);
+ fetch(counterPath.replace(counterBase,counterBase+'/hit'),{
+  method:'GET',
+  cache:'no-store',
+  keepalive:true
+ }).then(async response=>{
+  if(!response.ok)throw new Error('Counter increment failed');
+  const data=await response.json();
+  if(data && data.value!==undefined)showDownloadCount(data.value);
+ }).catch(()=>{
+  // Keep the last known value visible; the download itself is unaffected.
  });
 });
+
+
 
 // Keep the APK URL pointed at the newest GitHub release. The direct link in
 // the HTML remains available immediately while this lookup completes.
