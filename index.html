@@ -116,40 +116,49 @@ function showDownloadCount(value){
  countNode.textContent=display.toLocaleString('ar');
 }
 
+// CounterAPI supports JSONP, so counting works without cross-origin fetch/CORS.
+function requestCounter(params,onSuccess,onError){
+ const callbackName='masrofiCounter_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+ const script=document.createElement('script');
+ let finished=false;
+ const cleanup=()=>{
+  if(finished)return;
+  finished=true;
+  clearTimeout(timer);
+  script.remove();
+  try{delete window[callbackName]}catch(_){window[callbackName]=undefined}
+ };
+ const timer=setTimeout(()=>{
+  cleanup();
+  if(onError)onError(new Error('Counter request timed out'));
+ },8000);
+ window[callbackName]=data=>{
+  cleanup();
+  if(onSuccess)onSuccess(data);
+ };
+ script.onerror=()=>{
+  cleanup();
+  if(onError)onError(new Error('Counter request failed'));
+ };
+ const query=new URLSearchParams({...params,callback:callbackName}).toString();
+ script.src=counterApi+'?'+query;
+ document.head.appendChild(script);
+}
+
 // Read the shared click total without incrementing it.
-fetch(counterApi+'?readOnly=true',{
- method:'GET',
- mode:'cors',
- cache:'no-store'
-}).then(async response=>{
- if(response.status===404){
-  showDownloadCount(0);
-  return null;
- }
- if(!response.ok)throw new Error('Counter read failed');
- return response.json();
-}).then(data=>{
+requestCounter({readOnly:'true'},data=>{
  if(data && data.value!==undefined)showDownloadCount(data.value);
-}).catch(()=>{
+},()=>{
  if(!countNode.dataset.value)countNode.textContent='غير متاح حالياً';
 });
 
-// Count every real press while allowing the APK link to open immediately.
-// keepalive lets the request continue while the browser starts the download.
+// Record each press. JSONP avoids CORS restrictions on static GitHub Pages.
 downloadButton.addEventListener('click',()=>{
  const current=Number(countNode.dataset.value);
  if(Number.isFinite(current))showDownloadCount(current+1);
- fetch(counterApi,{
-  method:'GET',
-  mode:'cors',
-  cache:'no-store',
-  keepalive:true
- }).then(response=>{
-  if(!response.ok)throw new Error('Counter increment failed');
-  return response.json();
- }).then(data=>{
+ requestCounter({},data=>{
   if(data && data.value!==undefined)showDownloadCount(data.value);
- }).catch(()=>{});
+ },()=>{});
 });
 
 // Keep the APK URL pointed at the newest GitHub release. The direct link in
