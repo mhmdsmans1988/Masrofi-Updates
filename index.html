@@ -116,49 +116,62 @@ function showDownloadCount(value){
  countNode.textContent=display.toLocaleString('ar');
 }
 
-// CounterAPI supports JSONP, so counting works without cross-origin fetch/CORS.
-function requestCounter(params,onSuccess,onError){
- const callbackName='masrofiCounter_'+Date.now()+'_'+Math.random().toString(36).slice(2);
- const script=document.createElement('script');
- let finished=false;
- const cleanup=()=>{
-  if(finished)return;
-  finished=true;
-  clearTimeout(timer);
-  script.remove();
-  try{delete window[callbackName]}catch(_){window[callbackName]=undefined}
- };
- const timer=setTimeout(()=>{
-  cleanup();
-  if(onError)onError(new Error('Counter request timed out'));
- },8000);
- window[callbackName]=data=>{
-  cleanup();
-  if(onSuccess)onSuccess(data);
- };
- script.onerror=()=>{
-  cleanup();
-  if(onError)onError(new Error('Counter request failed'));
- };
- const query=new URLSearchParams({...params,callback:callbackName}).toString();
- script.src=counterApi+'?'+query;
- document.head.appendChild(script);
+// CounterAPI's documented JSONP interface avoids browser CORS restrictions.
+function requestCounter(increment){
+ return new Promise((resolve,reject)=>{
+  const callbackName='__counterCallback_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  const script=document.createElement('script');
+  let settled=false;
+  const timeoutId=window.setTimeout(()=>{
+   if(settled)return;
+   settled=true;
+   cleanup();
+   reject(new Error('Counter request timed out'));
+  },10000);
+  function cleanup(){
+   window.clearTimeout(timeoutId);
+   try{delete window[callbackName]}catch(error){window[callbackName]=undefined}
+   script.remove();
+  }
+  window[callbackName]=(data)=>{
+   if(settled)return;
+   settled=true;
+   cleanup();
+   if(data && data.value!==undefined)resolve(data);
+   else reject(new Error('Counter returned no value'));
+  };
+  script.onerror=()=>{
+   if(settled)return;
+   settled=true;
+   cleanup();
+   reject(new Error('Counter script failed to load'));
+  };
+  const separator=counterApi.includes('?')?'&':'?';
+  const params=[];
+  if(!increment)params.push('readOnly=true');
+  params.push('callback='+encodeURIComponent(callbackName));
+  script.src=counterApi+separator+params.join('&');
+  document.head.appendChild(script);
+ });
 }
 
 // Read the shared click total without incrementing it.
-requestCounter({readOnly:'true'},data=>{
- if(data && data.value!==undefined)showDownloadCount(data.value);
-},()=>{
- if(!countNode.dataset.value)countNode.textContent='غير متاح حالياً';
+requestCounter(false).then(data=>{
+ showDownloadCount(data.value);
+}).catch(error=>{
+ countNode.textContent='تعذر الاتصال بالعداد';
+ console.warn('Download counter read failed:',error);
 });
 
-// Record each press. JSONP avoids CORS restrictions on static GitHub Pages.
+// Record every Android download-button press; the APK link still opens immediately.
 downloadButton.addEventListener('click',()=>{
  const current=Number(countNode.dataset.value);
  if(Number.isFinite(current))showDownloadCount(current+1);
- requestCounter({},data=>{
-  if(data && data.value!==undefined)showDownloadCount(data.value);
- },()=>{});
+ requestCounter(true).then(data=>{
+  showDownloadCount(data.value);
+ }).catch(error=>{
+  console.warn('Download counter increment failed:',error);
+ });
 });
 
 // Keep the APK URL pointed at the newest GitHub release. The direct link in
