@@ -58,7 +58,7 @@
           <a id="download-app" class="btn primary" href="https://github.com/mhmdsmans1988/Masrofi-Updates/releases/download/v1.1.5/Masrofi.apk" title="تنزيل ملف APK مباشرة">⬇️ تحميل التطبيق APK</a>
           <a class="btn secondary" href="#features">اكتشف المميزات</a>
         </div>
-        <div class="download-count" aria-live="polite">⬇️ إجمالي مرات تحميل التطبيق: <strong id="download-count">جارٍ التحميل…</strong></div>
+        <div class="download-count" aria-live="polite">⬇️ عدد ضغطات زر تحميل التطبيق: <strong id="download-count">جارٍ التحميل…</strong></div>
         <p class="download-note" id="download-note">سيبدأ تنزيل ملف APK مباشرة عند الضغط على الزر.</p>
       </div>
       <div class="visual"><div class="app-icon" aria-label="رمز مصروفي">م</div><strong>مصروفي — إدارة مالية أبسط</strong></div>
@@ -101,43 +101,69 @@
   <footer><div class="wrap">مصروفي · أموالك تحت سيطرتك<br>برمجة وتطوير: <strong>محمد زهير منصور</strong>.</div></footer>
 
   <script>
-    (async function () {
-      const repoApi = 'https://api.github.com/repos/mhmdsmans1988/Masrofi-Updates';
-      const countNode = document.getElementById('download-count');
-      const downloadButton = document.getElementById('download-app');
+const repoApi='https://api.github.com/repos/mhmdsmans1988/Masrofi-Updates';
+const downloadButton=document.getElementById('download-app');
+const countNode=document.getElementById('download-count');
+const counterApi='https://counterapi.com/api/mhmdsmans1988.github.io/download-click/masrofi-android-apk';
 
-      try {
-        let page = 1;
-        let totalDownloads = 0;
-        let releases;
+function showDownloadCount(value){
+ const number=Number(value);
+ if(!Number.isFinite(number))return;
+ const safe=Math.max(0,number);
+ const current=Number(countNode.dataset.value);
+ const display=Number.isFinite(current)?Math.max(current,safe):safe;
+ countNode.dataset.value=String(display);
+ countNode.textContent=display.toLocaleString('ar');
+}
 
-        do {
-          const response = await fetch(repoApi + '/releases?per_page=100&page=' + page, {
-            headers: { Accept: 'application/vnd.github+json' },
-            cache: 'no-store'
-          });
-          if (!response.ok) throw new Error('GitHub releases request failed');
-          releases = await response.json();
+// Read the shared click total without incrementing it.
+fetch(counterApi+'?readOnly=true',{
+ method:'GET',
+ mode:'cors',
+ cache:'no-store'
+}).then(async response=>{
+ if(response.status===404){
+  showDownloadCount(0);
+  return null;
+ }
+ if(!response.ok)throw new Error('Counter read failed');
+ return response.json();
+}).then(data=>{
+ if(data && data.value!==undefined)showDownloadCount(data.value);
+}).catch(()=>{
+ if(!countNode.dataset.value)countNode.textContent='غير متاح حالياً';
+});
 
-          for (const release of releases) {
-            for (const asset of (release.assets || [])) {
-              if (asset.name === 'Masrofi.apk') {
-                totalDownloads += Number(asset.download_count) || 0;
-                if (page === 1 && !downloadButton.dataset.directLink) {
-                  downloadButton.href = asset.browser_download_url;
-                  downloadButton.dataset.directLink = 'true';
-                }
-              }
-            }
-          }
-          page++;
-        } while (releases.length === 100);
+// Count every real press while allowing the APK link to open immediately.
+// keepalive lets the request continue while the browser starts the download.
+downloadButton.addEventListener('click',()=>{
+ const current=Number(countNode.dataset.value);
+ if(Number.isFinite(current))showDownloadCount(current+1);
+ fetch(counterApi,{
+  method:'GET',
+  mode:'cors',
+  cache:'no-store',
+  keepalive:true
+ }).then(response=>{
+  if(!response.ok)throw new Error('Counter increment failed');
+  return response.json();
+ }).then(data=>{
+  if(data && data.value!==undefined)showDownloadCount(data.value);
+ }).catch(()=>{});
+});
 
-        countNode.textContent = totalDownloads.toLocaleString('ar');
-      } catch (error) {
-        countNode.textContent = 'غير متاح حالياً';
-      }
-    })();
-  </script>
+// Keep the APK URL pointed at the newest GitHub release. The direct link in
+// the HTML remains available immediately while this lookup completes.
+fetch(repoApi+'/releases/latest',{
+ headers:{Accept:'application/vnd.github+json'},
+ cache:'no-store'
+}).then(response=>{
+ if(!response.ok)throw new Error('Release lookup failed');
+ return response.json();
+}).then(release=>{
+ const asset=(release.assets||[]).find(item=>item.name==='Masrofi.apk');
+ if(asset && asset.browser_download_url)downloadButton.href=asset.browser_download_url;
+}).catch(()=>{});
+</script>
 </body>
 </html>
