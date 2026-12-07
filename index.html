@@ -121,59 +121,46 @@ function showDownloadCount(value){
  countNode.textContent=display.toLocaleString('ar');
 }
 
-// Abacus explicitly supports JSONP on both /get and /hit, avoiding CORS fetch issues.
-function requestCounter(url){
- return new Promise((resolve,reject)=>{
-  const callbackName='abacusCounter_'+Date.now()+'_'+Math.random().toString(36).slice(2);
-  const script=document.createElement('script');
-  let done=false;
-  const timeoutId=window.setTimeout(()=>{
-   if(done)return;
-   done=true;
-   cleanup();
-   reject(new Error('Counter request timed out'));
-  },8000);
-  function cleanup(){
-   window.clearTimeout(timeoutId);
-   try{delete window[callbackName]}catch(error){window[callbackName]=undefined}
-   script.remove();
-  }
-  window[callbackName]=(data)=>{
-   if(done)return;
-   done=true;
-   cleanup();
-   if(data && Number.isFinite(Number(data.value)))resolve(data);
-   else reject(new Error('Counter returned no numeric value'));
-  };
-  script.onerror=()=>{
-   if(done)return;
-   done=true;
-   cleanup();
-   reject(new Error('Counter JSONP script failed'));
-  };
-  script.src=url+(url.includes('?')?'&':'?')+'callback='+encodeURIComponent(callbackName);
-  document.head.appendChild(script);
+// Read the persistent counter without incrementing it. Only the download click uses /hit.
+async function requestCounter(url, keepalive=false){
+ const response=await fetch(url,{
+  method:'GET',
+  mode:'cors',
+  cache:'no-store',
+  keepalive,
+  headers:{Accept:'application/json'}
  });
+ if(!response.ok)throw new Error('Counter request failed: '+response.status);
+ const data=await response.json();
+ if(!data || !Number.isFinite(Number(data.value)))throw new Error('Counter response has no numeric value');
+ return data;
 }
 
-// Show a useful initial value while the remote counter is loading.
-countNode.textContent='0';
-countNode.dataset.value='0';
+// Keep the loading state distinct from a real count of zero.
+countNode.textContent='جارٍ التحميل…';
+countNode.dataset.value='';
 
 requestCounter(counterGetUrl).then(data=>{
  showDownloadCount(data.value);
 }).catch(error=>{
- // A new /get key can be missing until its first /hit creates it.
  console.warn('Download counter read failed:',error);
+ countNode.textContent='غير متاح حالياً';
 });
 
 downloadButton.addEventListener('click',()=>{
+ // Reflect the click immediately; keepalive lets the request finish as the
+ // browser follows the APK link and leaves this page.
  const current=Number(countNode.dataset.value);
  if(Number.isFinite(current))showDownloadCount(current+1);
- requestCounter(counterHitUrl).then(data=>{
+ requestCounter(counterHitUrl,true).then(data=>{
   showDownloadCount(data.value);
  }).catch(error=>{
   console.warn('Download counter increment failed:',error);
+  requestCounter(counterGetUrl).then(data=>{
+   showDownloadCount(data.value);
+  }).catch(()=>{
+   countNode.textContent='تعذر تحديث العداد';
+  });
  });
 });
 
