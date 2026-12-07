@@ -22,6 +22,7 @@
     .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:12px 23px;border-radius:14px;font-weight:800;transition:transform .15s,box-shadow .15s;cursor:pointer}
     .btn:hover{transform:translateY(-2px)}
     .primary{background:var(--beige);color:var(--navy);box-shadow:0 9px 22px #0004}
+    .primary.disabled{opacity:.58;cursor:not-allowed;box-shadow:none}
     .secondary{background:transparent;color:var(--beige);border:1px solid var(--beige2)}
     .download-count{display:inline-flex;align-items:center;gap:12px;margin-top:20px;padding:10px 15px;border-radius:14px;background:var(--navy2);border:1px solid var(--line);color:var(--muted)}
     .download-count .count-icon{font-size:1.35rem}
@@ -44,7 +45,6 @@
     @media(max-width:720px){.hero{grid-template-columns:1fr;padding-top:28px;gap:22px}.visual{grid-row:1;padding:22px}.app-icon{width:125px;height:125px;font-size:68px;border-radius:30px}.grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:460px){.grid{grid-template-columns:1fr}.actions .btn{width:100%}.download-count{width:100%}}
   </style>
-  <script async src="https://counterapi.com/counterapi.embed.js"></script>
 </head>
 <body>
   <header class="wrap"><div class="brand"><span class="brand-mark" aria-hidden="true">م</span><span>مصروفي</span></div></header>
@@ -55,14 +55,14 @@
         <h1>أموالك تحت سيطرتك</h1>
         <p class="lead">مصروفي يساعدك على إدارة أموالك الشخصية ببساطة. سجّل دخلك ومصروفاتك، تابع رصيدك وحدّ المصروفات، واطّلع على تقارير تساعدك على فهم عاداتك المالية.</p>
         <div class="actions">
-          <a id="download-app" class="btn primary" href="#direct-download">⬇️ تحميل التطبيق APK</a>
+          <a id="download-app" class="btn primary disabled" href="#" aria-disabled="true" title="سيتم تفعيل رابط APK المباشر بعد ربط ملف البناء">⬇️ رابط التحميل المباشر قيد الربط</a>
           <a class="btn secondary" href="#features">اكتشف المميزات</a>
         </div>
         <div class="download-count" aria-live="polite">
           <span class="count-icon" aria-hidden="true">⬇️</span>
-          <span><strong id="download-count">—</strong><small>مرات الضغط على طلب التحميل</small></span>
+          <span><strong id="download-count">جارٍ جلب العدد…</strong><small>طلبات التحميل عبر زر الموقع</small></span>
         </div>
-        <p class="download-note" id="direct-download">سيُفعّل التنزيل المباشر فور إضافة رابط ملف APK النهائي.</p>
+        <p class="download-note" id="download-note">سيُفعّل تنزيل APK المباشر بعد ربط رابط الملف النهائي.</p>
       </div>
       <div class="visual"><div class="app-icon" aria-label="رمز مصروفي">م</div><strong>مصروفي — إدارة مالية أبسط</strong></div>
     </div>
@@ -95,19 +95,27 @@
 
   <script>
     (function () {
-      var countNode = document.getElementById('download-count');
-      var namespace = 'mhmdsmans1988.github.io';
-      var key = 'masrofi-apk';
-      var action = 'download';
-      function readCount() {
-        if (!window.counterApi || typeof window.counterApi.read !== 'function') return;
-        window.counterApi.read(key, action, namespace, {}, function (error, result) {
-          if (!error && result && typeof result.value !== 'undefined') {
-            countNode.textContent = Number(result.value).toLocaleString('ar');
-          }
+      const API = 'https://countapi.mileshilliard.com/api/v1';
+      const KEY = 'masrofi_download_clicks_mhmdsmans1988_20261207';
+      const countNode = document.getElementById('download-count');
+
+      fetch(API + '/get/' + KEY)
+        .then(response => {
+          if (response.status === 404) return { value: 0 };
+          if (!response.ok) throw new Error('Counter unavailable');
+          return response.json();
+        })
+        .then(data => {
+          countNode.textContent = Number(data.value || 0).toLocaleString('ar');
+        })
+        .catch(() => {
+          countNode.textContent = 'غير متاح مؤقتًا';
         });
-      }
-      readCount();
+
+      // The counter records button clicks only, not confirmed APK installations.
+      document.getElementById('download-app').addEventListener('click', function (event) {
+        event.preventDefault();
+      });
     })();
   </script>
 </body>
