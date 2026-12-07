@@ -1,0 +1,38 @@
+name: Publish Masrofi APK release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-apk-release.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK from Expo
+        env:
+          APK_URL: "https://expo.dev/artifacts/eas/Jo0wypwMx3u6CDxNzsJRsSNvoRRzs_Z5LkJJrUsO0TU.apk"
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 "$APK_URL" -o Masrofi.apk
+          test "$(stat -c%s Masrofi.apk)" -gt 1000000
+          unzip -tq Masrofi.apk
+
+      - name: Create GitHub release and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="v1.1.5"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" Masrofi.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" Masrofi.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "مصروفي 1.1.5" \
+              --notes "الإصدار 1.1.5 من تطبيق مصروفي لأجهزة Android. ملف APK للتثبيت والتحديث."
+          fi
