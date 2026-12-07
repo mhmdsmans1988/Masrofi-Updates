@@ -112,9 +112,22 @@
           countNode.textContent = 'غير متاح مؤقتًا';
         });
 
-      // The counter records button clicks only, not confirmed APK installations.
+      // Once the direct APK URL is added, count requests made through this button.
+      // This records a click, not a confirmed completed download or installation.
       document.getElementById('download-app').addEventListener('click', function (event) {
-        event.preventDefault();
+        const apkUrl = this.getAttribute('href') || '';
+        if (this.getAttribute('aria-disabled') === 'true' || !/^https:\/\//.test(apkUrl)) {
+          event.preventDefault();
+          return;
+        }
+        fetch(API + '/hit/' + KEY, { keepalive: true })
+          .then(response => response.ok ? response.json() : null)
+          .then(data => {
+            if (data && typeof data.value !== 'undefined') {
+              countNode.textContent = Number(data.value).toLocaleString('ar');
+            }
+          })
+          .catch(() => {});
       });
     })();
   </script>
